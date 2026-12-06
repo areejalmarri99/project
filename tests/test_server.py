@@ -94,6 +94,15 @@ class ChatServerTest(unittest.TestCase):
         self.assertEqual(bob.receive(), (p.BYE, ""))
         self.assertEqual(alice.receive(), (p.INFO, "bob left the chat"))
 
+    def test_sudden_disconnect_frees_username(self):
+        alice, bob = self.connect(), self.connect()
+        alice.join("alice")
+        bob.join("bob")
+        alice.receive()  # "bob joined"
+        bob.close()  # crash: no QUIT is sent
+        self.assertEqual(alice.receive(), (p.INFO, "bob left the chat"))
+        self.assertEqual(self.connect().join("bob"), (p.WELCOME, "bob 2"))
+
 
 if __name__ == "__main__":
     unittest.main()

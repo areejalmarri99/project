@@ -17,6 +17,8 @@ username** before it can chat.
 ## Requirements
 
 - Python 3.10 or newer (no third-party packages)
+- Tkinter for the GUI client. It ships with the python.org installers for
+  Windows and macOS. On Ubuntu/Debian: `sudo apt install python3-tk`
 
 ## Running
 
@@ -26,7 +28,17 @@ Start the server (default `127.0.0.1:5050`):
 python3 server.py
 ```
 
-In separate terminals, start as many clients as you like:
+Start as many GUI clients as you like (one window each):
+
+```bash
+python3 client_gui.py
+```
+
+Enter a username and click **Join chat**. Type a message and press Enter or
+**Send**. The **Online** panel lists everyone connected, and **Leave**
+disconnects cleanly.
+
+A terminal client is also available:
 
 ```bash
 python3 client.py
@@ -36,7 +48,7 @@ To run across machines on the same network, start the server with
 `--host 0.0.0.0` and connect clients with `--host <server-ip>`. Both programs
 accept `--port`.
 
-Inside the client:
+Inside either client:
 
 | Input        | Action                       |
 |--------------|------------------------------|
@@ -55,9 +67,9 @@ The tests start a real server on a free port and connect real TCP clients.
 ## Design
 
 ```
-client.py ──TCP──┐
-client.py ──TCP──┼──> server.py (one thread per client, shared user registry)
-client.py ──TCP──┘
+client_gui.py ──TCP──┐
+client_gui.py ──TCP──┼──> server.py (one thread per client, shared user registry)
+client.py     ──TCP──┘
 ```
 
 - **`protocol.py`**: the shared wire format. Every message is one UTF-8 line,
@@ -67,6 +79,11 @@ client.py ──TCP──┘
   send lock, so broadcasts from different threads never interleave.
 - **`client.py`**: the main thread reads the keyboard and a background thread
   prints messages from the server.
+- **`client_gui.py`**: Tkinter client. A background thread reads from the socket
+  and puts each message on a `queue.Queue`. The Tk main loop checks the queue
+  every 50 ms and updates the window. Tkinter is not thread-safe, so only the
+  main thread touches widgets, and the window stays responsive while waiting
+  for the network.
 
 ### Protocol
 
